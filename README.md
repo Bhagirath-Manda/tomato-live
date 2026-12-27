@@ -132,5 +132,37 @@ All JSON fields use `snake_case`. Errors share one consistent format:
    - `POST /api/support/ask` always executes read-only DB tool calls (`get_order_status`, `get_delivery_tracking`, `classify_delay_reason`).
    - When an LLM key is configured, output must pass a verbatim status grounding check against the tool results; otherwise (or when no key is set) a deterministic tool-grounded response is returned with `grounded: true` and full `tool_calls` trace.
 
+## Documentation
+- **Architecture, ER Diagram & Trade-Offs:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Live OpenAPI / Swagger UI:** `/docs` (JSON spec at `/v3/api-docs`)
+
+## Feature Status
+| ID | Requirement | Status |
+| --- | --- | --- |
+| M1 | Auth & roles (`CUSTOMER`, `RESTAURANT`, `RIDER`, `ADMIN`), JWT, validation, consistent errors | ✅ Done |
+| M2 | Order state machine (`PLACED → ACCEPTED → READY → PICKED_UP → DELIVERED` + cancel rules) & idempotent creation | ✅ Done |
+| M3 | High-frequency rider locations (Redis GEO / spatial grid) + 60s offline detection | ✅ Done |
+| M4 | Async queue dispatch, 30s offer timeout, next-rider retry, zero double assignment & capacity safety | ✅ Done |
+| M5 | Live SSE tracking (`GET /api/orders/{id}/track`) with dynamic ETA updates | ✅ Done |
+| M6 | Raw-body HMAC-SHA256 payment webhook, replay window, idempotency, payment-gated accept | ✅ Done |
+| M7 | Grounded AI support (`POST /api/support/ask`) with tool calls + ops delay classification | ✅ Done |
+| G1 | Concurrency race integration tests (`DispatchConcurrencyIntegrationTest`) | ✅ Done |
+| G2 | Load simulator (`scripts/simulate.py`: 100 moving riders, 200 concurrent orders) | ✅ Done |
+| Bonus | Per-user / per-IP rate limiting (`X-RateLimit-*`, `Retry-After`, `429`) | ✅ Done |
+| Bonus | Batching 2 orders on one route / Surge-aware assignment | ⏳ Planned next |
+
+## Test Logins / Quick Actor Provisioning
+For automated testing and quick demos (enabled via `ENABLE_EVAL_HOOKS=true`), provision ready-to-use JWTs with a single call:
+```bash
+curl -X POST http://localhost:8080/api/eval/actors \
+  -H "Content-Type: application/json" \
+  -d '{"riders":2,"restaurants":1,"customers":1,"near":{"lat":12.9716,"lng":77.5946},"rider_capacity":2}'
+```
+For standard user accounts, register via `POST /api/auth/register` (with `"role": "CUSTOMER" | "RESTAURANT" | "RIDER" | "ADMIN"`) and log in via `POST /api/auth/login`. No hardcoded admin passwords or secrets are committed to the repo.
+
 ## Bonus Features Included
 - **Rate Limiting**: per-user / per-IP fixed-window rate limiter (`RateLimitFilter`) backed by atomic Redis Lua script in prod (in-memory locally), returning `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `Retry-After`, and standard `429` JSON errors.
+
+## AI Usage Log
+- Used AI pair-programming assistance (Antigravity / Google DeepMind) to scaffold Spring Boot boilerplate, DTOs, JPA entities, JUnit integration tests, documentation, and simulation/verification scripts.
+- All concurrency invariants (lock ordering, atomic conditional SQL updates, post-commit dispatch enqueueing), webhook raw-body HMAC verification, and runtime fixes (e.g., removing the `REQUIRES_NEW` self-deadlock caught by `DispatchConcurrencyIntegrationTest` and switching to G1GC in `Dockerfile`) were reviewed, tested, and verified live with `mvn test`, `scripts/verify.py`, and `scripts/simulate.py`.
