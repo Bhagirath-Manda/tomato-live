@@ -1,0 +1,109 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: tomato-live
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:mem:tomatolive;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${DATABASE_USERNAME:sa}
+    password: ${DATABASE_PASSWORD:}
+    driver-class-name: ${DATABASE_DRIVER:org.h2.Driver}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${DDL_AUTO:update}
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+      repositories:
+        enabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+  mvc:
+    async:
+      request-timeout: 0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:tomato-live-dev-jwt-secret-change-in-production-min-32-bytes!!}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:whsec_aiopen_r2_test}
+    tolerance-seconds: ${PAYMENT_WEBHOOK_TOLERANCE_SECONDS:300}
+  eval:
+    enabled: ${ENABLE_EVAL_HOOKS:false}
+  redis:
+    enabled: ${REDIS_ENABLED:false}
+  location:
+    offline-threshold-seconds: ${RIDER_OFFLINE_SECONDS:60}
+    reaper-interval-ms: ${RIDER_REAPER_INTERVAL_MS:5000}
+    average-speed-kmh: ${AVG_RIDER_SPEED_KMH:25.0}
+    prep-buffer-seconds: ${PREP_BUFFER_SECONDS:120}
+  dispatch:
+    initial-radius-km: ${DISPATCH_INITIAL_RADIUS_KM:5.0}
+    max-radius-km: ${DISPATCH_MAX_RADIUS_KM:25.0}
+    offer-timeout-seconds: ${DISPATCH_OFFER_TIMEOUT_SECONDS:30}
+    worker-threads: ${DISPATCH_WORKER_THREADS:4}
+    retry-delay-ms: ${DISPATCH_RETRY_DELAY_MS:1500}
+    sweeper-interval-ms: ${DISPATCH_SWEEPER_INTERVAL_MS:1000}
+    max-candidates: ${DISPATCH_MAX_CANDIDATES:30}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    default-requests-per-minute: ${RATE_LIMIT_DEFAULT_RPM:600}
+    location-requests-per-minute: ${RATE_LIMIT_LOCATION_RPM:120}
+    auth-requests-per-minute: ${RATE_LIMIT_AUTH_RPM:60}
+    support-requests-per-minute: ${RATE_LIMIT_SUPPORT_RPM:30}
+    eval-requests-per-minute: ${RATE_LIMIT_EVAL_RPM:120}
+  support:
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-2.0-flash}
+    openai-api-key: ${OPENAI_API_KEY:}
+    openai-model: ${OPENAI_MODEL:gpt-4o-mini}
+    llm-timeout-ms: ${LLM_TIMEOUT_MS:8000}
+    prep-delay-threshold-seconds: ${PREP_DELAY_THRESHOLD_SECONDS:900}
+    dispatch-delay-threshold-seconds: ${DISPATCH_DELAY_THRESHOLD_SECONDS:180}
+    delivery-delay-threshold-seconds: ${DELIVERY_DELAY_THRESHOLD_SECONDS:1800}
+
+logging:
+  level:
+    com.tomato.live: INFO
+    org.springframework.security: WARN

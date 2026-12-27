@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:tomatolive_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+app:
+  eval:
+    enabled: true
+  redis:
+    enabled: false
+  payment:
+    webhook-secret: whsec_aiopen_r2_test
+    tolerance-seconds: 300
+  location:
+    offline-threshold-seconds: 2
+    reaper-interval-ms: 60000
+  dispatch:
+    offer-timeout-seconds: 2
+    sweeper-interval-ms: 60000
+    retry-delay-ms: 300
+  rate-limit:
+    enabled: false
